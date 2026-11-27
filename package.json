@@ -1,0 +1,17 @@
+{
+  "name": "dao-proposal-reviewer",
+  "version": "1.0.0",
+  "description": "DAO Proposal Reviewer - rubric review, versioned rules and member voting on GenLayer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "node deploy/deploy.mjs",
+    "interact": "node deploy/interact.mjs",
+    "test:logic": "python3 tests/test_logic.py",
+    "test": "python -m pytest tests/ -v",
+    "lint": "genvm-lint check contracts/dao_proposal_reviewer.py"
+  },
+  "dependencies": {
+    "genlayer-js": "^1.1.8"
+  }
+}

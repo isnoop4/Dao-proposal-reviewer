@@ -81,7 +81,7 @@
   .stat { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 12px 8px; text-align: center; backdrop-filter: blur(10px); }
   .stat b { display: block; font-size: 24px; line-height: 1.1; }
   .stat span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
-  .stat.pass b { color: var(--pass); } .stat.reject b { color: var(--reject); } .stat.revise b { color: var(--revise); }
+  .stat.pass b { color: var(--pass); } .stat.reject b { color: var(--reject); } .stat.revise b { color: var(--revise); } .stat.vote b { color: var(--cyan); }
 
   /* ---------- form ---------- */
   label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 5px; }
@@ -110,6 +110,7 @@
   .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .6px; color: #07060f; }
   .badge.PENDING { background: var(--pending); } .badge.PASS { background: var(--pass); }
   .badge.REVISE { background: var(--revise); } .badge.REJECT { background: var(--reject); }
+  .badge.VOTING, .badge.OPEN { background: var(--cyan); } .badge.ACCEPTED { background: var(--pass); } .badge.DEFEATED { background: var(--reject); }
   .badge.PASS, .badge.REJECT { animation: glow 2.4s ease-in-out infinite; }
   .badge.PASS { --g: rgba(52,211,153,.6); } .badge.REJECT { --g: rgba(251,113,133,.6); }
   @keyframes glow { 50% { box-shadow: 0 0 16px 2px var(--g); } }
@@ -149,6 +150,30 @@
   @keyframes sk { to { background-position: -250% 0; } }
   .empty { text-align: center; color: var(--muted); padding: 26px 0; }
 
+  /* rubric: sub-scores, facts, rules enforced in code */
+  .rubric { margin-top: 10px; padding: 14px; border-radius: 14px; background: rgba(0,0,0,.2); border: 1px solid var(--border); }
+  .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .bar .bl, .tally .tl { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; }
+  .track { height: 6px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 4px; }
+  .fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--violet), var(--cyan)); transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+  .fill.for { background: var(--pass); } .fill.against { background: var(--reject); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chip { font-size: 11.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: var(--glass); }
+  .chip.ok { color: var(--pass); border-color: rgba(52,211,153,.45); } .chip.no { color: var(--reject); border-color: rgba(251,113,133,.5); }
+  .rules-hit { margin: 6px 0 0; padding: 0; list-style: none; }
+  .rules-hit li { position: relative; padding-left: 18px; margin: 3px 0; font-size: 13px; color: var(--revise); }
+  .rules-hit li::before { content: "!"; position: absolute; left: 5px; font-weight: 800; }
+
+  /* voting stage */
+  .votebox { margin-top: 14px; padding: 14px; border-radius: 14px; border: 1px solid rgba(34,211,238,.4); background: rgba(34,211,238,.05); }
+  .votebox .vt { font-weight: 700; font-size: 14px; }
+  .tally { margin-top: 10px; display: grid; gap: 6px; }
+  .vbtns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  button.for { background: linear-gradient(120deg, #10b981, var(--pass)); box-shadow: 0 8px 24px -10px rgba(52,211,153,.8); }
+  button.against { background: linear-gradient(120deg, #e11d48, var(--reject)); box-shadow: 0 8px 24px -10px rgba(251,113,133,.8); }
+  .outcome { margin-top: 10px; font-size: 13.5px; font-weight: 700; }
+  .outcome.ACCEPTED { color: var(--pass); } .outcome.DEFEATED { color: var(--reject); }
+
   /* toast + confetti */
   #toasts { position: fixed; left: 0; right: 0; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 20; }
   .toast { background: rgba(20,18,40,.92); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; font-size: 13.5px; max-width: 90vw;
@@ -157,7 +182,7 @@
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
   footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 30px; }
 
-  @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } .review { grid-template-columns: 1fr; justify-items: start; } }
+  @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, 1fr); } .bars { grid-template-columns: 1fr; } .review { grid-template-columns: 1fr; justify-items: start; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 </style>
 </head>
@@ -181,14 +206,18 @@
 
   <div class="hero">
     <h1>DAO Proposal Reviewer</h1>
-    <p class="sub">AI validators read every governance proposal against your DAO's rules and reach consensus on a verdict, before a single vote is cast.</p>
+    <p class="sub">AI validators score every governance proposal against your DAO's rules, the contract derives the verdict in code, and only proposals that pass go to a member vote.</p>
   </div>
 
   <div class="stats">
     <div class="stat"><b data-count id="sTotal">0</b><span>Proposals</span></div>
-    <div class="stat pass"><b data-count id="sPass">0</b><span>Pass</span></div>
+    <div class="stat"><b data-count id="sPending">0</b><span>Pending</span></div>
     <div class="stat revise"><b data-count id="sRevise">0</b><span>Revise</span></div>
     <div class="stat reject"><b data-count id="sReject">0</b><span>Reject</span></div>
+    <div class="stat pass"><b data-count id="sPass">0</b><span>Passed review</span></div>
+    <div class="stat vote"><b data-count id="sVoting">0</b><span>In vote</span></div>
+    <div class="stat pass"><b data-count id="sAccepted">0</b><span>Accepted</span></div>
+    <div class="stat reject"><b data-count id="sDefeated">0</b><span>Defeated</span></div>
   </div>
 
   <div class="card" style="animation-delay:.2s">
@@ -197,16 +226,32 @@
       <span class="meta">Contract <a id="contractLink" class="mono" target="_blank" rel="noopener"></a></span>
     </div>
     <div id="rules" class="rules">Loading rules…</div>
+    <div id="daoExtra"></div>
+  </div>
+
+  <div class="card" id="ownerCard" style="display:none">
+    <h2><span class="ic">⚙</span>Owner tools</h2>
+    <div class="meta">Shown because your current address is the contract owner.</div>
+    <label for="memberAddr">Add a voting member (0x address)</label>
+    <input id="memberAddr" class="mono" maxlength="42" placeholder="0x…">
+    <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap"><button id="addMemberBtn">Add member</button><button class="ghost" id="addSelfBtn">Use my address</button></div>
+    <label for="amendRules" style="margin-top:18px">Amend the rules: new rules text (leave empty to keep the current text)</label>
+    <textarea id="amendRules" maxlength="4000" placeholder="New rules text…"></textarea>
+    <label for="amendParams">Parameter changes as JSON (leave empty to keep them)</label>
+    <input id="amendParams" class="mono" placeholder='{"pass_score": 80, "quorum_bps": 6000}'>
+    <label for="amendNote">Note for the rules history</label>
+    <input id="amendNote" maxlength="300" placeholder="Why this amendment">
+    <div style="margin-top:12px"><button id="amendBtn">Store as a new rules version</button></div>
   </div>
 
   <div class="card" style="animation-delay:.28s">
     <h2><span class="ic">✎</span>Submit a proposal</h2>
     <label for="title">Title</label>
-    <input id="title" maxlength="120" placeholder="Community Hackathon Q1">
+    <input id="title" maxlength="200" placeholder="Community Hackathon Q1">
     <label for="desc">Description</label>
-    <textarea id="desc" placeholder="Purpose, budget in USD, timeline, responsible person, milestones…"></textarea>
+    <textarea id="desc" maxlength="10000" placeholder="Purpose, budget in USD, timeline, responsible person, milestones…"></textarea>
     <label for="url">Reference URL (optional)</label>
-    <input id="url" placeholder="https://…">
+    <input id="url" maxlength="300" placeholder="https://…">
     <div style="margin-top:16px"><button id="submitBtn">Submit proposal</button></div>
   </div>
 
@@ -216,22 +261,32 @@
   </div>
   <div id="list"><div class="skel"></div><div class="skel"></div></div>
 
-  <footer>Reviews are decided by validator consensus and can take up to a minute or two. Revisions are versioned: earlier versions and their reviews are kept.</footer>
+  <footer>Reviews are decided by validator consensus and can take up to a minute or two. The verdict is derived in contract code from the rubric, not chosen by the model. Revisions and rule amendments are versioned: earlier versions are kept.</footer>
 </div>
 
 <script type="module">
 import { createClient, createAccount, generatePrivateKey } from "https://esm.sh/genlayer-js";
 import { studionet } from "https://esm.sh/genlayer-js/chains";
 
+// TODO(after deploying Milestone v1): replace this address with the NEW contract address
+// (the "contractAddress" value in deployment.json). Until then it still points at the v0
+// contract, and the page runs in "v0 compatibility" mode: proposals and reviews load, but
+// rubric details, rules versions, members and voting are not available on that contract.
 const CONTRACT = "0xA01EDAE3935B5d1d857A57de18C5260a92303D26";
 const EXPLORER = "https://explorer-studio.genlayer.com/address/" + CONTRACT;
 const COLORS = { PASS: "#34d399", REVISE: "#fbbf24", REJECT: "#fb7185" };
+const MAX_SHOWN = 30;
+const SCORE_LABELS = [["completeness", "Completeness", 30], ["compliance", "Rule compliance", 30], ["risk", "Risk (100 = no red flags)", 20], ["deliverables", "Deliverables", 20]];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+const short = (a) => { a = String(a || ""); return a.length > 12 ? a.slice(0, 6) + "…" + a.slice(-4) : a; };
 const parse = (v) => (typeof v === "string" ? (v ? JSON.parse(v) : null) : v);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const when = (ts) => new Date(Number(ts) * 1000).toLocaleString();
+const safeUrl = (u) => (/^https:\/\//i.test(String(u || "")) ? String(u) : "");
+const BADGES = ["PENDING", "PASS", "REVISE", "REJECT", "VOTING", "ACCEPTED", "DEFEATED", "OPEN"];
+const badge = (s) => `<span class="badge ${BADGES.includes(s) ? s : "PENDING"}">${esc(s)}</span>`;
 
 /* ---------- toast ---------- */
 function toast(msg, type = "") {
@@ -251,6 +306,11 @@ let client = readClient;
 let account = burner.address;
 let mode = "burner";
 
+// Contract state shared by the renderers. v1 = the contract answers get_summary.
+let v1 = false;
+let summary = null;
+let members = [];
+
 function renderWallet() {
   $("walletAddr").textContent = short(account) + (mode === "burner" ? " · burner" : "");
   $("walletPill").classList.toggle("live", mode === "wallet");
@@ -258,7 +318,7 @@ function renderWallet() {
 }
 
 async function connectWallet() {
-  if (mode === "wallet") { client = readClient; account = burner.address; mode = "burner"; renderWallet(); toast("Back to burner wallet"); loadProposals(); return; }
+  if (mode === "wallet") { client = readClient; account = burner.address; mode = "burner"; renderWallet(); toast("Back to burner wallet"); refreshAll(); return; }
   if (!window.ethereum) {
     if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
       toast("Opening in MetaMask app…");
@@ -272,7 +332,7 @@ async function connectWallet() {
     try { await c.connect("studionet"); } catch (e) { console.warn("network switch", e); }
     client = c; account = addr; mode = "wallet";
     renderWallet(); toast("Wallet connected", "ok");
-    loadProposals();
+    refreshAll();
   } catch (e) { toast("Connection rejected", "err"); }
 }
 if (window.ethereum?.on) window.ethereum.on("accountsChanged", () => { if (mode === "wallet") location.reload(); });
@@ -324,7 +384,38 @@ function confetti() {
   })();
 }
 
-/* ---------- render ---------- */
+/* ---------- render: review ---------- */
+function rubricHtml(r) {
+  // Milestone v1 reviews carry sub-scores, extracted facts and the rules that decided the verdict.
+  if (!r.sub_scores || !r.facts) return "";
+  const bars = SCORE_LABELS.map(([key, label, weight]) => {
+    const v = Math.max(0, Math.min(100, Number(r.sub_scores[key]) || 0));
+    return `<div class="bar"><div class="bl"><span>${label} <span class="meta">· weight ${weight}%</span></span><b>${v}</b></div>
+      <div class="track"><div class="fill" data-w="${v}"></div></div></div>`;
+  }).join("");
+  const f = r.facts;
+  const yes = (ok, good, bad) => `<span class="chip ${ok ? "ok" : "no"}">${ok ? good : bad}</span>`;
+  const facts = [
+    `<span class="chip ${f.budget_usd === null || f.budget_usd === undefined ? "no" : "ok"}">${f.budget_usd === null || f.budget_usd === undefined ? "No budget stated" : "Budget " + Number(f.budget_usd).toLocaleString("en-US") + " USD"}</span>`,
+    yes(f.has_timeline, "Timeline stated", "No timeline"),
+    yes(f.has_owner, "Responsible person named", "No responsible person"),
+    `<span class="chip">Auditors named: ${Number(f.auditors_named) || 0}</span>`,
+    f.proposer_is_recipient ? yes(f.conflict_declared, "Recipient · conflict declared", "Recipient · conflict NOT declared") : `<span class="chip">Proposer is not a recipient</span>`,
+    yes(!f.promises_fixed_returns, "No fixed returns promised", "Promises fixed returns"),
+    yes(!r.manipulation_attempt, "No manipulation attempt", "Manipulation attempt"),
+  ].join("");
+  const findings = (r.rule_findings || []).map((x) => `<li class="rule">${esc(x)}</li>`).join("");
+  const markers = (r.manipulation_markers || []).length
+    ? `<div class="meta" style="margin-top:8px">Instruction-like phrases found by the contract: ${r.manipulation_markers.map((m) => `<span class="mono">“${esc(m)}”</span>`).join(", ")}</div>` : "";
+  return `<div class="rubric">
+    <div class="bars">${bars}</div>
+    <div class="chips">${facts}</div>
+    ${findings ? `<div class="meta" style="margin-top:10px">Rules enforced in contract code:</div><ul class="rules-hit">${findings}</ul>` : `<div class="meta" style="margin-top:10px">No hard rule was triggered; the verdict follows from the weighted score.</div>`}
+    ${markers}
+    <div class="meta" style="margin-top:8px">Judged under rules v${Number(r.rules_version)} · revision ${Number(r.revision)}${r.reviewed_at ? " · " + esc(when(r.reviewed_at)) : ""}</div>
+  </div>`;
+}
+
 function reviewHtml(r) {
   if (!r) return "";
   const col = COLORS[r.verdict] || "#94a3b8";
@@ -335,9 +426,9 @@ function reviewHtml(r) {
         <circle class="fg" cx="37" cy="37" r="30" stroke="${col}" data-score="${Number(r.score) || 0}"/></svg>
       <b data-score-text="${Number(r.score) || 0}">0</b>
     </div>
-    <div><span class="badge ${esc(r.verdict)}">${esc(r.verdict)}</span>
+    <div>${badge(r.verdict)}
       <div class="sum" style="margin-top:8px">${esc(r.summary)}</div>${issues ? `<ul>${issues}</ul>` : ""}</div>
-  </div>`;
+  </div>${rubricHtml(r)}`;
 }
 
 function animateRings(root) {
@@ -346,14 +437,52 @@ function animateRings(root) {
     requestAnimationFrame(() => requestAnimationFrame(() => { c.style.strokeDashoffset = 188.5 * (1 - s / 100); }));
   });
   root.querySelectorAll("[data-score-text]").forEach((b) => countUp(b, Number(b.dataset.scoreText)));
+  root.querySelectorAll(".fill[data-w]").forEach((f) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = Number(f.dataset.w) + "%"; }));
+  });
 }
 
-function actionHtml(p, r) {
-  const mine = String(p.proposer).toLowerCase() === String(account).toLowerCase();
+/* ---------- render: voting ---------- */
+function voteHtml(p, vote, ballot) {
+  if (!v1) return "";
+  if (p.status === "PASS" && !vote) {
+    return `<div class="votebox"><div class="vt">Voting stage</div>
+      <div class="meta">This proposal passed review but its vote is not open yet${members.length ? "" : " (the DAO has no members; the owner must add some first)"}.</div>
+      ${members.length ? `<div style="margin-top:10px"><button data-open="${p.id}">Open voting</button></div>` : ""}</div>`;
+  }
+  if (!vote) return "";
+  const f = Number(vote.votes_for), a = Number(vote.votes_against), size = Number(vote.electorate_size);
+  const cast = f + a, pct = (n) => (size ? Math.round((n * 100) / size) : 0);
+  const need = Math.ceil((size * Number(vote.quorum_bps)) / 10000);
+  const inElectorate = (vote.electorate || []).some((m) => same(m, account));
+  const open = vote.outcome === "OPEN";
+  const closedByTime = open && Number(vote.now) >= Number(vote.deadline);
+  let controls = "";
+  if (open) {
+    if (ballot) controls = `<div class="meta" style="margin-top:10px">You voted <b>${esc(ballot)}</b>.</div>`;
+    else if (closedByTime) controls = `<div class="meta" style="margin-top:10px">The deadline has passed; voting is closed.</div>`;
+    else if (inElectorate) controls = `<div class="vbtns"><button class="for" data-vote="${p.id}" data-support="1">Vote FOR</button><button class="against" data-vote="${p.id}" data-support="0">Vote AGAINST</button></div>`;
+    else controls = `<div class="meta" style="margin-top:10px">Only members registered when the vote opened can vote. Your address: <span class="mono">${esc(account)}</span></div>`;
+    if (vote.can_finalize) controls += `<div style="margin-top:10px"><button data-finalize="${p.id}">Finalize vote</button> <span class="meta">anyone can do this now</span></div>`;
+  }
+  const result = open ? "" : `<div class="outcome ${esc(vote.outcome)}">${vote.outcome === "ACCEPTED" ? "Accepted by the members" : "Defeated"} · ${vote.quorum_met ? (f > a ? "quorum met, majority for" : "quorum met, no majority for") : "quorum not met"}${vote.finalized_at ? " · " + esc(when(vote.finalized_at)) : ""}</div>`;
+  return `<div class="votebox">
+    <div class="row"><div class="vt">Voting stage</div>${badge(vote.outcome)}</div>
+    <div class="tally">
+      <div class="tl"><span>For</span><b>${f}</b></div><div class="track"><div class="fill for" data-w="${pct(f)}"></div></div>
+      <div class="tl"><span>Against</span><b>${a}</b></div><div class="track"><div class="fill against" data-w="${pct(a)}"></div></div>
+    </div>
+    <div class="meta" style="margin-top:8px">${cast} of ${size} members voted · quorum ${Number(vote.quorum_bps) / 100}% (${need} vote${need === 1 ? "" : "s"}) · ${open ? "closes" : "deadline was"} ${esc(when(vote.deadline))} · rules v${Number(vote.rules_version)}</div>
+    ${result}${controls}
+  </div>`;
+}
+
+function actionHtml(p, r, vote, ballot) {
+  const mine = same(p.proposer, account);
   if (p.status === "PENDING") {
     return `<button data-review="${p.id}" style="margin-top:14px">⚡ Review with AI</button>`;
   }
-  let html = reviewHtml(r);
+  let html = reviewHtml(r) + voteHtml(p, vote, ballot);
   if (p.status === "REVISE") {
     html += mine
       ? `<div class="revbox">
@@ -366,46 +495,152 @@ function actionHtml(p, r) {
   return html;
 }
 
+/* ---------- load: DAO header ---------- */
+async function loadDao() {
+  try {
+    summary = parse(await read("get_summary"));
+    v1 = true;
+  } catch (e) {
+    v1 = false; summary = null; members = [];
+  }
+  if (!v1) {
+    $("daoExtra").innerHTML = `<div class="meta" style="margin-top:10px">This address is a v0 contract: rubric details, rules versions, members and voting need the Milestone v1 contract.</div>`;
+    $("ownerCard").style.display = "none";
+    read("get_rules").then((r) => { $("rules").textContent = r; }).catch(() => { $("rules").textContent = "Could not load rules."; });
+    return;
+  }
+  try { members = parse(await read("get_members")) || []; } catch (e) { members = []; }
+  $("daoName").textContent = summary.dao_name;
+  $("rules").textContent = summary.rules;
+  const q = summary.params;
+  const isMember = members.some((m) => same(m, account));
+  $("daoExtra").innerHTML = `
+    <div class="chips" style="margin-top:12px">
+      <span class="chip">Rules v${Number(summary.rules_version)}</span>
+      <span class="chip">PASS at ${Number(q.pass_score)}+</span>
+      <span class="chip">REJECT below ${Number(q.reject_score)}</span>
+      <span class="chip">Each sub-score ${Number(q.min_subscore)}+</span>
+      <span class="chip">Over ${Number(q.auditor_budget_threshold_usd).toLocaleString("en-US")} USD needs ${Number(q.required_auditors)} auditors</span>
+      <span class="chip">Validator band ±${Number(q.score_band)}</span>
+      <span class="chip">Voting ${fmtPeriod(q.voting_period_seconds)}</span>
+      <span class="chip">Quorum ${Number(q.quorum_bps) / 100}%</span>
+    </div>
+    <div class="meta" style="margin-top:10px">${members.length} member${members.length === 1 ? "" : "s"} · owner <span class="mono">${esc(short(summary.owner))}</span> · you are ${isMember ? "a member" : "not a member"}</div>
+    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap">
+      <button class="ghost" id="rulesHistBtn">Rules history (${Number(summary.rules_version)})</button>
+      <button class="ghost" id="membersBtn">Members (${members.length})</button>
+    </div>
+    <div id="rulesHist"></div><div id="membersBox"></div>`;
+  $("rulesHistBtn").addEventListener("click", toggleRulesHistory);
+  $("membersBtn").addEventListener("click", toggleMembers);
+  $("ownerCard").style.display = same(summary.owner, account) ? "" : "none";
+}
+
+function fmtPeriod(seconds) {
+  const s = Number(seconds);
+  if (s % 86400 === 0) return s / 86400 + " d";
+  if (s % 3600 === 0) return s / 3600 + " h";
+  if (s % 60 === 0) return s / 60 + " min";
+  return s + " s";
+}
+
+async function toggleRulesHistory() {
+  const box = $("rulesHist");
+  if (box.innerHTML) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="meta" style="margin-top:10px">Loading rules history…</div>';
+  try {
+    const hist = parse(await read("get_rules_history")) || [];
+    box.innerHTML = hist.slice().reverse().map((v) => `
+      <div class="ver">
+        <div class="vh">Rules v${Number(v.version)} <span class="meta">${esc(when(v.amended_at))} · by <span class="mono">${esc(short(v.amended_by))}</span></span></div>
+        <div class="meta" style="margin-top:4px">${esc(v.note || "")}</div>
+        <div class="vd">${esc(v.rules)}</div>
+        <div class="meta mono" style="margin-top:6px; word-break:break-word">${esc(JSON.stringify(v.params))}</div>
+      </div>`).join("");
+  } catch (e) { box.innerHTML = `<div class="meta" style="margin-top:10px">Could not load rules history: ${esc(e.message || e)}</div>`; }
+}
+
+function toggleMembers() {
+  const box = $("membersBox");
+  if (box.innerHTML) { box.innerHTML = ""; return; }
+  const isOwner = summary && same(summary.owner, account);
+  box.innerHTML = members.length
+    ? `<div class="ver">${members.map((m) => `<div class="row" style="margin:4px 0"><span class="mono" style="word-break:break-all">${esc(m)}</span>${isOwner ? `<button class="ghost" data-remove="${esc(m)}">Remove</button>` : ""}</div>`).join("")}</div>`
+    : '<div class="meta" style="margin-top:10px">No members yet. Passed proposals wait until the owner adds members.</div>';
+  box.querySelectorAll("[data-remove]").forEach((b) => b.addEventListener("click", () => ownerAction(b, "remove_member", [b.dataset.remove], "Member removed")));
+}
+
+async function ownerAction(btn, fn, args, okMsg) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    await write(fn, args);
+    toast(okMsg, "ok");
+    await refreshAll();
+  } catch (e) { toast("Failed: " + (e.message || e), "err"); }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+
+/* ---------- load: proposals ---------- */
 async function loadProposals() {
   const list = $("list");
   try {
     const count = Number(await read("get_proposal_count"));
-    if (!count) { list.innerHTML = '<div class="empty">No proposals yet. Be the first to submit one ✨</div>'; setStats([]); return; }
+    if (!count) { list.innerHTML = '<div class="empty">No proposals yet. Be the first to submit one ✨</div>'; await setStats([], 0); return; }
 
     const items = [];
-    for (let i = count - 1; i >= 0; i--) {
+    for (let i = count - 1; i >= Math.max(0, count - MAX_SHOWN); i--) {
       const p = parse(await read("get_proposal", [i]));
-      const r = p.status === "PENDING" ? null : parse(await read("get_review", [i]));
-      items.push({ p, r });
+      const r = p.status === "PENDING" && Number(p.revision) === 0 ? null : parse(await read("get_review", [i]));
+      let vote = null, ballot = "";
+      if (v1 && ["VOTING", "ACCEPTED", "DEFEATED"].includes(p.status)) {
+        vote = parse(await read("get_vote", [i]));
+        if (vote) ballot = await read("get_ballot", [i, account]);
+      }
+      items.push({ p, r, vote, ballot });
     }
-    setStats(items.map((x) => x.p.status));
+    await setStats(items.map((x) => x.p.status), count);
 
-    list.innerHTML = items.map(({ p, r }, n) => `
+    const more = count > MAX_SHOWN ? `<div class="empty">Showing the newest ${MAX_SHOWN} of ${count} proposals.</div>` : "";
+    list.innerHTML = items.map(({ p, r, vote, ballot }, n) => {
+      const ref = safeUrl(p.reference_url);
+      return `
       <div class="card prop" style="animation-delay:${n * 0.08}s" id="prop-${p.id}">
         <div class="row">
           <h3><span class="num">#${p.id}</span>${esc(p.title)}${Number(p.revision) > 0 ? `<span class="rev">rev ${Number(p.revision)}</span>` : ""}</h3>
-          <span class="badge ${esc(p.status)}">${esc(p.status)}</span>
+          ${badge(p.status)}
         </div>
         <div class="desc">${esc(p.description)}</div>
-        <div class="meta">${p.reference_url ? `<a href="${esc(p.reference_url)}" target="_blank" rel="noopener">Reference ↗</a> · ` : ""}by <span class="mono">${esc(short(p.proposer))}</span></div>
-        <div class="action">${actionHtml(p, r)}</div>
+        <div class="meta">${ref ? `<a href="${esc(ref)}" target="_blank" rel="noopener noreferrer">Reference ↗</a> · ` : ""}by <span class="mono">${esc(short(p.proposer))}</span></div>
+        <div class="action">${actionHtml(p, p.status === "PENDING" ? null : r, vote, ballot)}</div>
         ${Number(p.revision) > 0 ? `<div style="margin-top:12px"><button class="ghost" data-history="${p.id}">Version history (${Number(p.revision) + 1})</button></div><div class="hist" id="hist-${p.id}"></div>` : ""}
-      </div>`).join("");
+      </div>`; }).join("") + more;
 
-    list.querySelectorAll("[data-review]").forEach((btn) => btn.addEventListener("click", () => reviewProposal(Number(btn.dataset.review), btn)));
-    list.querySelectorAll("[data-revise]").forEach((btn) => btn.addEventListener("click", () => reviseProposal(Number(btn.dataset.revise), btn)));
-    list.querySelectorAll("[data-history]").forEach((btn) => btn.addEventListener("click", () => toggleHistory(Number(btn.dataset.history), btn)));
+    const on = (attr, fn) => list.querySelectorAll(`[data-${attr}]`).forEach((btn) => btn.addEventListener("click", () => fn(Number(btn.dataset[attr]), btn)));
+    on("review", reviewProposal);
+    on("revise", reviseProposal);
+    on("history", toggleHistory);
+    on("open", (id, btn) => voteAction(btn, "open_voting", [id], "Voting opened"));
+    on("finalize", (id, btn) => voteAction(btn, "finalize_vote", [id], "Vote finalized"));
+    on("vote", (id, btn) => voteAction(btn, "cast_vote", [id, btn.dataset.support === "1"], "Vote recorded"));
     animateRings(list);
   } catch (e) {
     list.innerHTML = `<div class="empty">Could not load proposals: ${esc(e.message || e)}</div>`;
   }
 }
 
-function setStats(statuses) {
-  countUp($("sTotal"), statuses.length);
-  countUp($("sPass"), statuses.filter((s) => s === "PASS").length);
-  countUp($("sRevise"), statuses.filter((s) => s === "REVISE").length);
-  countUp($("sReject"), statuses.filter((s) => s === "REJECT").length);
+async function setStats(statuses, total) {
+  let c = null;
+  if (v1) { try { c = parse(await read("get_status_counts")); } catch (e) { c = null; } }
+  const n = (s) => (c ? Number(c[s]) || 0 : statuses.filter((x) => x === s).length);
+  countUp($("sTotal"), c ? Number(c.TOTAL) || 0 : total);
+  countUp($("sPending"), n("PENDING"));
+  countUp($("sRevise"), n("REVISE"));
+  countUp($("sReject"), n("REJECT"));
+  countUp($("sPass"), n("PASS"));
+  countUp($("sVoting"), n("VOTING"));
+  countUp($("sAccepted"), n("ACCEPTED"));
+  countUp($("sDefeated"), n("DEFEATED"));
 }
 
 async function toggleHistory(id, btn) {
@@ -416,7 +651,7 @@ async function toggleHistory(id, btn) {
     const h = parse(await read("get_history", [id]));
     box.innerHTML = h.history.map((v) => `
       <div class="ver">
-        <div class="vh">Revision ${Number(v.revision)} <span class="badge ${esc(v.status)}">${esc(v.status)}</span></div>
+        <div class="vh">Revision ${Number(v.revision)} ${badge(v.status)}</div>
         <div class="vd">${esc(v.description)}</div>
         ${v.review ? reviewHtml(v.review) : '<div class="meta" style="margin-top:8px">Not reviewed yet.</div>'}
       </div>`).join("");
@@ -429,13 +664,15 @@ async function toggleHistory(id, btn) {
 async function reviewProposal(id, btn) {
   const box = btn.closest(".action");
   box.innerHTML = `<div class="consensus"><div class="nodes"><div class="node"></div><div class="node"></div><div class="node"></div><div class="node"></div><div class="node"></div></div>
-    <div class="meta">Validators are reviewing and reaching consensus…</div></div>`;
+    <div class="meta">Each validator runs the rubric review on its own, derives the verdict in code, and compares it with the leader's…</div></div>`;
   try {
     await write("review_proposal", [id]);
-    const r = parse(await read("get_review", [id]));
-    await loadProposals();
-    if (r?.verdict === "PASS") { confetti(); toast("Proposal passed 🎉", "ok"); }
-    else toast("Review finished: " + (r?.verdict || "done"), r?.verdict === "REJECT" ? "err" : "ok");
+    const p = parse(await read("get_proposal", [id]));
+    const r = p.status === "PENDING" ? null : parse(await read("get_review", [id]));
+    await refreshAll();
+    if (!r) toast("No review was stored: the validators did not agree or the model's answer was unusable. Try again.", "err");
+    else if (r.verdict === "PASS") { confetti(); toast(p.status === "VOTING" ? "Passed review. Voting is open 🎉" : "Proposal passed review 🎉", "ok"); }
+    else toast("Review finished: " + r.verdict, r.verdict === "REJECT" ? "err" : "ok");
   } catch (e) {
     toast("Review failed: " + (e.message || e), "err");
     await loadProposals();
@@ -457,9 +694,35 @@ async function reviseProposal(id, btn) {
   }
 }
 
+async function voteAction(btn, fn, args, okMsg) {
+  const label = btn.textContent;
+  btn.closest(".votebox")?.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  btn.textContent = "Sending…";
+  try {
+    await write(fn, args);
+    // An accepted transaction can still have reverted inside the contract; the reload shows the real state.
+    toast(okMsg, "ok");
+    await refreshAll();
+    if (fn === "finalize_vote") {
+      const p = parse(await read("get_proposal", [args[0]]));
+      if (p.status === "ACCEPTED") confetti();
+    }
+  } catch (e) {
+    toast("Failed: " + (e.message || e), "err");
+    btn.textContent = label;
+    await loadProposals();
+  }
+}
+
+async function refreshAll() {
+  await loadDao();
+  await loadProposals();
+}
+
 $("submitBtn").addEventListener("click", async () => {
   const title = $("title").value.trim(), description = $("desc").value.trim(), url = $("url").value.trim();
   if (!title || !description) { toast("Title and description are required", "err"); return; }
+  if (url && !/^https:\/\/\S+$/.test(url)) { toast("The reference URL must start with https://", "err"); return; }
   const b = $("submitBtn"); b.disabled = true; b.textContent = "Submitting…";
   try {
     await write("submit_proposal", [title, description, url]);
@@ -471,15 +734,29 @@ $("submitBtn").addEventListener("click", async () => {
   finally { b.disabled = false; b.textContent = "Submit proposal"; }
 });
 
-$("refreshBtn").addEventListener("click", loadProposals);
+$("addMemberBtn").addEventListener("click", () => {
+  const addr = $("memberAddr").value.trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) { toast("Enter a 0x address (40 hex characters)", "err"); return; }
+  ownerAction($("addMemberBtn"), "add_member", [addr], "Member added").then(() => { $("memberAddr").value = ""; });
+});
+$("addSelfBtn").addEventListener("click", () => { $("memberAddr").value = account; });
+
+$("amendBtn").addEventListener("click", () => {
+  const rules = $("amendRules").value.trim(), params = $("amendParams").value.trim(), note = $("amendNote").value.trim();
+  if (!rules && !params) { toast("Change the rules text, the parameters, or both", "err"); return; }
+  if (params) { try { const o = JSON.parse(params); if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error(); } catch (e) { toast('Parameters must be a JSON object, e.g. {"pass_score": 80}', "err"); return; } }
+  ownerAction($("amendBtn"), "amend_rules", [rules, params, note], "Rules amended: a new version was stored")
+    .then(() => { $("amendRules").value = ""; $("amendParams").value = ""; $("amendNote").value = ""; });
+});
+
+$("refreshBtn").addEventListener("click", refreshAll);
 $("walletBtn").addEventListener("click", connectWallet);
 
 /* ---------- init ---------- */
 $("contractLink").textContent = short(CONTRACT);
 $("contractLink").href = EXPLORER;
 renderWallet();
-read("get_rules").then((r) => { $("rules").textContent = r; }).catch(() => { $("rules").textContent = "Could not load rules."; });
-loadProposals();
+refreshAll();
 </script>
 </body>
 </html>
