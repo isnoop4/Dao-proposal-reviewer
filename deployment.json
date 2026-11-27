@@ -1,0 +1,19 @@
+{
+  "network": "studionet",
+  "chainId": 61999,
+  "rpc": "https://studio.genlayer.com/api",
+  "version": "milestone-v1",
+  "deployer": "0xfD7d408f5Cc0A4d507bDc41c48B4A00A8C9Fc399",
+  "deployTx": "0xf7b9b7612c6ac3ee33511ebddc957093a4a5110978aabe6d2bea719b6a9a13b3",
+  "deployFinalized": true,
+  "contractAddress": "0x43dbc8236a11481AC4243B02128895478e0F86D8",
+  "explorer": "https://explorer-studio.genlayer.com/address/0x43dbc8236a11481AC4243B02128895478e0F86D8",
+  "constructorArgs": {
+    "dao_name": "GenBuilders DAO",
+    "rules": "Every proposal must state a clear purpose, a budget in USD, a timeline, and a named person responsible. Budgets above 50,000 USD require approval from two independent auditors. A proposer may not be a fund recipient without declaring a conflict of interest. Proposals must not promise fixed returns or make unverifiable claims. Deliverables must be measurable, with clear milestones.",
+    "voting_period_seconds": 259200,
+    "quorum_bps": 5000
+  },
+  "verified": true,
+  "owner": "0xfd7d408f5cc0a4d507bdc41c48b4a00a8c9fc399"
+}

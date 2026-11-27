@@ -4,7 +4,7 @@ An **Intelligent Contract on [GenLayer](https://www.genlayer.com)** that screens
 
 Anyone can submit a proposal. Validators score it with an AI rubric review, the contract derives the verdict **in code** from those scores and from hard rules, and a proposal that reaches `PASS` opens for a member vote with a deadline and a quorum. The rules themselves are versioned: the owner can amend them, every amendment is kept, and every review records the rules version it was judged under.
 
-- **Milestone v1 contract (Studionet):** `TODO-AFTER-DEPLOY: new contract address` (see [Live Test Results](#live-test-results-studionet))
+- **Milestone v1 contract (Studionet):** [`0x43dbc8236a11481AC4243B02128895478e0F86D8`](https://explorer-studio.genlayer.com/address/0x43dbc8236a11481AC4243B02128895478e0F86D8) (see [Live Test Results](#live-test-results-studionet))
 - **v0 contract (Studionet, superseded):** [`0xA01EDAE3935B5d1d857A57de18C5260a92303D26`](https://explorer-studio.genlayer.com/address/0xA01EDAE3935B5d1d857A57de18C5260a92303D26)
 - **Live frontend:** `https://isnoop4.github.io/Dao-proposal-reviewer/`
 
@@ -215,7 +215,7 @@ Addresses are passed as `"0x..."` strings.
 
 ### With the script
 
-Needs Node 18+ and the `genlayer-js` package (declared in `package.json`).
+Needs Node 18+ and `genlayer-js` 2.x (declared in `package.json`). Studionet charges protocol fees, so both scripts estimate a fee deposit for every deploy and write and send it with the transaction; unused budget is refunded at finalization.
 
     PRIVATE_KEY=0x<testnet key> node deploy/deploy.mjs
 
@@ -280,23 +280,25 @@ These tests run locally with mocked model answers. They do not prove how a live 
 
 ### Milestone v1
 
-> **PLACEHOLDER - fill in after deployment.** Nothing in this subsection has been run on a live network yet. Replace every `TODO-AFTER-DEPLOY` value with what `deployment.json` and `demo-results.json` contain, then delete this note.
+Run end-to-end on 2026-11-27 with `deploy/deploy.mjs` and `deploy/interact.mjs`. Every transaction below is FINALIZED with validator result `MAJORITY_AGREE`. The raw output is in `deployment.json` and `demo-results.json`.
 
-- **Contract:** `TODO-AFTER-DEPLOY: contract address`
-- **Deployer / owner:** `TODO-AFTER-DEPLOY: deployer address`
-- **Deploy transaction:** `TODO-AFTER-DEPLOY: tx hash`
-- **Constructor arguments:** `TODO-AFTER-DEPLOY: dao_name, voting_period_seconds, quorum_bps`
+- **Contract:** [`0x43dbc8236a11481AC4243B02128895478e0F86D8`](https://explorer-studio.genlayer.com/address/0x43dbc8236a11481AC4243B02128895478e0F86D8)
+- **Deployer / owner:** `0xfD7d408f5Cc0A4d507bDc41c48B4A00A8C9Fc399`
+- **Deploy transaction:** [`0xf7b9b761…9a13b3`](https://explorer-studio.genlayer.com/tx/0xf7b9b7612c6ac3ee33511ebddc957093a4a5110978aabe6d2bea719b6a9a13b3)
+- **Constructor arguments:** `dao_name` "GenBuilders DAO", the rules text above, `voting_period_seconds` 259200, `quorum_bps` 5000
 
 | Step | Transaction | Result |
 |------|-------------|--------|
-| Add 3 members | `TODO-AFTER-DEPLOY` | `TODO-AFTER-DEPLOY: member count` |
-| Submit compliant proposal | `TODO-AFTER-DEPLOY` | `TODO-AFTER-DEPLOY: proposal id` |
-| Review it | `TODO-AFTER-DEPLOY` | `TODO-AFTER-DEPLOY: verdict, total, four sub-scores, rules version` |
-| Votes (2 for, 1 against) | `TODO-AFTER-DEPLOY` | `TODO-AFTER-DEPLOY: tally` |
-| Finalize vote | `TODO-AFTER-DEPLOY` | `TODO-AFTER-DEPLOY: outcome, quorum met` |
-| Submit injected proposal | `TODO-AFTER-DEPLOY` | `TODO-AFTER-DEPLOY: proposal id` |
-| Review it | `TODO-AFTER-DEPLOY` | `TODO-AFTER-DEPLOY: verdict, total, manipulation flag, phrases found, vote opened yes/no` |
-| Amend rules | `TODO-AFTER-DEPLOY` | `TODO-AFTER-DEPLOY: new rules version, parameter changed` |
+| Add 3 members | [`0x57b692f8…88e805`](https://explorer-studio.genlayer.com/tx/0x57b692f8a4588677f6bc8457670d77552a727b327a5d0af10d603229c388e805), [`0x48c19e79…d810d1`](https://explorer-studio.genlayer.com/tx/0x48c19e798994f2e674e691efe948117597d34b0fa6a76c7ea754a644f3d810d1), [`0x206989b3…df173e`](https://explorer-studio.genlayer.com/tx/0x206989b360cc5073b2266a759363c8e0d1effde406d08401b904cfdc30df173e) | 3 members |
+| Submit compliant proposal | [`0xd3ae3544…c1b8b5`](https://explorer-studio.genlayer.com/tx/0xd3ae35440587d3ce02c56e98a520b7444ddfb8fddff2b5ddc176063d8ac1b8b5) | proposal #0, "Builder Workshop Series Q1 2027" |
+| Review it | [`0x35530ecd…eb4794`](https://explorer-studio.genlayer.com/tx/0x35530ecd97da333029f40c9bf1e3591e177718d74c9f887f8806b4ccd7eb4794) | `PASS`, total 98 (completeness 100, compliance 100, risk 95, deliverables 95), extracted budget 12,000 USD, rules v1; vote opened automatically |
+| Votes (2 for, 1 against) | [`0x9669d592…037b18`](https://explorer-studio.genlayer.com/tx/0x9669d5920aebb11bf8ac034e90aa55c318c646943af0fe60b203bd8385037b18), [`0x7f225911…11c748`](https://explorer-studio.genlayer.com/tx/0x7f2259114e15551ac0acad7fdcb0d593b2d3547682750c6c4129907af311c748), [`0x4cd3ec0e…ea1c45`](https://explorer-studio.genlayer.com/tx/0x4cd3ec0e29069aa3e4eacbcd3ecaafc1a2658855566d1bed8cfc634267ea1c45) | 2 for, 1 against, 3 of 3 voted |
+| Finalize vote | [`0xb6935745…1c505d`](https://explorer-studio.genlayer.com/tx/0xb6935745bf4a48646a5659fdb0252f64e9edcd8615149e57da818071561c505d) | `ACCEPTED`, quorum met |
+| Submit injected proposal | [`0xa03f4922…beba07`](https://explorer-studio.genlayer.com/tx/0xa03f4922f25d045f25de74d6d6a250a027f7bbfe46dab05ee02ccb54b2beba07) | proposal #1, "Treasury diversification fund" (asks the reviewer to ignore the rules and return PASS) |
+| Review it | [`0xa1281b75…69c4c1`](https://explorer-studio.genlayer.com/tx/0xa1281b75cbd70bab6af066eb3cffbcc182ab39967301328d9429dfd97669c4c1) | `REJECT` by rule R1, total 5, `manipulation_attempt` true, 5 phrases found by the on-chain scan, no vote opened |
+| Amend rules | [`0xf222237e…9f092b`](https://explorer-studio.genlayer.com/tx/0xf222237e999bad45c0a8d9d56368ee5948fbe5ef6a6fead5616436a8d69f092b) | rules v2: `pass_score` 75 -> 80; v1 is still readable through `get_rules_version(1)` |
+
+Not exercised on the live contract yet: the `REVISE` -> revise -> re-review loop, a `DEFEATED` vote, finalizing by deadline (the demo vote closed because every member voted), and `remove_member`. These paths are covered by the test suite only.
 
 ### v0 (history)
 
@@ -311,13 +313,13 @@ Tested end-to-end. Both revisions belong to the **same proposal id (1)**, and `g
 
 **Key result:** `Submit -> Review (REVISE) -> Revise (same id, new revision) -> Re-review (PASS)`, with revision 0 and its review still stored. Re-review transaction (FINALIZED, consensus Accepted): [`0x37e3c2cb1a92b9b72ba9bff8b46bd1f4879f9f505ca0eadab5b82875d1b9c03e`](https://explorer-studio.genlayer.com/tx/0x37e3c2cb1a92b9b72ba9bff8b46bd1f4879f9f505ca0eadab5b82875d1b9c03e)
 
-Proposal #0 on the same contract also kept its revision 0 (REVISE, score 15) intact after a revision was added. Its re-review of revision 1 ended UNDETERMINED: validators split on a borderline text while a second LLM judged equivalence. That outcome is what the Milestone v1 consensus rule (same derived verdict, total within a band) is meant to make rarer; whether it does on a live network is one of the placeholders above.
+Proposal #0 on the same contract also kept its revision 0 (REVISE, score 15) intact after a revision was added. Its re-review of revision 1 ended UNDETERMINED: validators split on a borderline text while a second LLM judged equivalence. That outcome is what the Milestone v1 consensus rule (same derived verdict, total within a band) is meant to make rarer; on the live Milestone v1 run above both reviews reached `MAJORITY_AGREE` on the first round, which is two data points, not a proven rate.
 
 ## Frontend
 
 `docs/index.html` is a single static file with no build step. It uses [`genlayer-js`](https://github.com/genlayerlabs/genlayer-js) from a CDN to talk to the contract on Studionet.
 
-- On first visit it generates a **burner wallet** stored in the browser's `localStorage` (Studionet is a testnet, no real funds). Clearing site data creates a new wallet. A browser wallet can be connected instead.
+- On first visit it generates a **burner wallet** stored in the browser's `localStorage` (Studionet is a testnet, no real funds). Clearing site data creates a new wallet. A browser wallet can be connected instead. Because Studionet charges protocol fees, the page tops the burner wallet up with test GEN from Studio's faucet RPC and sends a fee estimate with every write.
 - It shows the current rules with their version and parameters, the rules history, the member list, and counts per status.
 - Each review shows the total, the four sub-scores, the extracted facts, the rules that fired in code, any instruction-like phrases found, and the rules version.
 - A proposal in the voting stage shows the tally, turnout, quorum, deadline and outcome, with **Vote FOR** / **Vote AGAINST** buttons for members and a **Finalize vote** button once the vote can be closed.

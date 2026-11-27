@@ -265,14 +265,11 @@
 </div>
 
 <script type="module">
-import { createClient, createAccount, generatePrivateKey } from "https://esm.sh/genlayer-js";
-import { studionet } from "https://esm.sh/genlayer-js/chains";
+import { createClient, createAccount, generatePrivateKey } from "https://esm.sh/genlayer-js@2.2.0";
+import { studionet } from "https://esm.sh/genlayer-js@2.2.0/chains";
 
-// TODO(after deploying Milestone v1): replace this address with the NEW contract address
-// (the "contractAddress" value in deployment.json). Until then it still points at the v0
-// contract, and the page runs in "v0 compatibility" mode: proposals and reviews load, but
-// rubric details, rules versions, members and voting are not available on that contract.
-const CONTRACT = "0xA01EDAE3935B5d1d857A57de18C5260a92303D26";
+// Milestone v1 contract on Studionet (the "contractAddress" value in deployment.json).
+const CONTRACT = "0x43dbc8236a11481AC4243B02128895478e0F86D8";
 const EXPLORER = "https://explorer-studio.genlayer.com/address/" + CONTRACT;
 const COLORS = { PASS: "#34d399", REVISE: "#fbbf24", REJECT: "#fb7185" };
 const MAX_SHOWN = 30;
@@ -338,8 +335,26 @@ async function connectWallet() {
 if (window.ethereum?.on) window.ethereum.on("accountsChanged", () => { if (mode === "wallet") location.reload(); });
 
 const read = (fn, args = []) => readClient.readContract({ address: CONTRACT, functionName: fn, args });
+// Studionet charges protocol fees (Consensus v0.6): every write carries a fee
+// deposit, and unused budget is refunded at finalization. The burner wallet is
+// topped up with test GEN from Studio's faucet RPC when it runs low.
+const RPC = "https://studio.genlayer.com/api";
+const rpc = (method, params) => fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }).then((r) => r.json());
+async function ensureBurnerFunds() {
+  if (mode !== "burner") return;
+  try {
+    const bal = BigInt((await rpc("eth_getBalance", [burner.address, "latest"])).result || "0x0");
+    if (bal < 2000000000000000000n) await rpc("sim_fundAccount", [burner.address, 10000000000000000000]);
+  } catch (e) { console.warn("burner funding", e); }
+}
 async function write(fn, args) {
-  const hash = await client.writeContract({ address: CONTRACT, functionName: fn, args, value: 0n });
+  await ensureBurnerFunds();
+  let est;
+  try { est = await client.estimateTransactionFeesForWrite({ address: CONTRACT, functionName: fn, args }); }
+  catch (e) { console.warn("fee simulation", e); est = await client.estimateTransactionFees(); }
+  const fees = { distribution: est.distribution, feeValue: est.feeValue };
+  if (est.messageAllocations) fees.messageAllocations = est.messageAllocations;
+  const hash = await client.writeContract({ address: CONTRACT, functionName: fn, args, value: 0n, fees });
   await client.waitForTransactionReceipt({ hash, status: "ACCEPTED", retries: 120, interval: 5000 });
   return hash;
 }

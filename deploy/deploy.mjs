@@ -72,20 +72,25 @@ const code = await readFile(path.join(ROOT, "contracts", "dao_proposal_reviewer.
 const args = [DAO_NAME, RULES, VOTING_PERIOD_SECONDS, QUORUM_BPS];
 console.log("Deploying dao_proposal_reviewer.py …");
 console.log(`  dao_name=${JSON.stringify(DAO_NAME)} voting_period_seconds=${VOTING_PERIOD_SECONDS} quorum_bps=${QUORUM_BPS}`);
-const deployTx = await client.deployContract({ code, args });
+// Studionet charges protocol fees (Consensus v0.6): every deploy must carry a
+// fee distribution and its fee value. Unused budget is refunded at finalization.
+const est = await client.estimateTransactionFees();
+const fees = { distribution: est.distribution, feeValue: est.feeValue };
+console.log(`  fee deposit: ${est.feeValue} wei`);
+const deployTx = await client.deployContract({ code, args, fees });
 console.log("deploy tx:", deployTx);
 const finalized = await wait(deployTx, "deploy");
 
-// genlayer-js returns the deploy tx hash, and its receipt carries no
-// contractAddress on studionet. The contract address is the tx's `to`,
-// so read it from the raw receipt.
-const raw = await fetch(RPC_URL, {
-  method: "POST", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ jsonrpc: "2.0", method: "eth_getTransactionReceipt", params: [deployTx], id: 1 }),
-}).then((r) => r.json());
-const contract = raw?.result?.to;
+// genlayer-js returns the deploy tx hash. On fee-charging studionet the outer
+// EVM receipt's `to` is the consensus contract, so the contract address is
+// read from the GenLayer transaction itself (its recipient).
+const deployed = await client.getTransaction({ hash: deployTx });
+const contract = deployed?.to_address || deployed?.recipient;
 if (!/^0x[0-9a-fA-F]{40}$/.test(contract || "")) {
-  throw new Error("could not resolve the contract address from the deploy receipt");
+  throw new Error("could not resolve the contract address from the deploy transaction");
+}
+if (deployed.txExecutionResultName && deployed.txExecutionResultName !== "FINISHED_WITH_RETURN") {
+  console.log("  WARNING: deploy execution result is", deployed.txExecutionResultName);
 }
 console.log("Contract:", contract);
 

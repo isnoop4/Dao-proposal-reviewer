@@ -12,6 +12,6 @@
     "lint": "genvm-lint check contracts/dao_proposal_reviewer.py"
   },
   "dependencies": {
-    "genlayer-js": "^1.1.8"
+    "genlayer-js": "^2.2.0"
   }
 }

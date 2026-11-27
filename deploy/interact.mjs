@@ -59,7 +59,18 @@ const results = { contract: CONTRACT, rpc: RPC_URL, startedAt: new Date().toISOS
 // Send one write and wait for it. A finalized transaction can still have
 // reverted inside the contract, so callers always confirm by reading state.
 async function send(client, label, functionName, args) {
-  const hash = await client.writeContract({ address: CONTRACT, functionName, args, value: 0n });
+  // Studionet charges protocol fees (Consensus v0.6). Ask Studio for a fee
+  // preset for this exact call; fall back to the policy default estimate.
+  let est;
+  try {
+    est = await client.estimateTransactionFeesForWrite({ address: CONTRACT, functionName, args });
+  } catch (e) {
+    console.log(`  (fee simulation unavailable for ${label}: ${String(e.message).slice(0, 120)}; using the default estimate)`);
+    est = await client.estimateTransactionFees();
+  }
+  const fees = { distribution: est.distribution, feeValue: est.feeValue };
+  if (est.messageAllocations) fees.messageAllocations = est.messageAllocations;
+  const hash = await client.writeContract({ address: CONTRACT, functionName, args, value: 0n, fees });
   console.log(`  ${label}: ${hash}`);
   let finalized = true;
   try {
@@ -115,6 +126,14 @@ let goodId = null;
 if (STEPS.includes("members")) {
   console.log("\n[members] owner adds itself and two demo members");
   demoMembers = [createAccount(generatePrivateKey()), createAccount(generatePrivateKey())];
+  // Votes cost a fee deposit, so the throw-away members need test GEN.
+  for (const m of demoMembers) {
+    const r = await fetch(RPC_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "sim_fundAccount", params: [m.address, 5000000000000000000] }),
+    }).then((x) => x.json()).catch((e) => ({ error: { message: e.message } }));
+    console.log(`  fund demo member ${m.address}: ${r.error ? "FAILED " + r.error.message : "ok"}`);
+  }
   for (const address of [owner.address, ...demoMembers.map((m) => m.address)]) {
     if (await read("is_member", [address])) { console.log(`  already a member: ${address}`); continue; }
     await send(ownerClient, `add_member ${address}`, "add_member", [address]);
